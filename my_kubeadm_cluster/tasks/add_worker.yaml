@@ -1,0 +1,10 @@
+- block:
+  - name: Token generate
+    shell: kubeadm token create --print-join-command
+    run_once: true
+    register: token
+
+- block:
+  - name: Worker nodes joining 
+    shell: "{{ hostvars['cluster_plane']['token'].stdout }}"
+  when: ansible_hostname == "worker"

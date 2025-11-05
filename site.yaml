@@ -1,0 +1,11 @@
+- name: Cluster configuration kubeadm play
+  hosts: all
+  become: true
+  pre_tasks:
+    - name: Update packages
+      package:
+        update_cache: true
+  roles:
+    - my_kubeadm_cluster
+  vars_files:
+    - my_kubeadm_cluster/group_vars/deb_ubu.yaml

@@ -1,0 +1,89 @@
+
+- block:
+  - name: Install packages
+    apt:
+      name:
+        - ca-certificates
+        - gnupg
+        - apt-transport-https
+        - curl
+      state: present 
+  - name: Add Kubernetes GPG key with keyring options
+    apt_key:
+      url: https://pkgs.k8s.io/core:/stable:/v1.34/deb/Release.key
+      state: present
+      keyring: /usr/share/keyrings/kubernetes-archive-keyring.gpg
+
+  - name: Add Kubernetes repository
+    apt_repository:
+      repo: "deb [signed-by=/usr/share/keyrings/kubernetes-archive-keyring.gpg] https://pkgs.k8s.io/core:/stable:/v1.34/deb/ /"
+      state: present
+      filename: kubernetes
+      
+  - name: Force update package cache
+    apt:
+      update_cache: yes
+      force_apt_get: yes
+
+  when: ansible_distribution in ["Ubuntu","Debian"]
+
+- block:
+  - name: Memory Swapping off
+    lineinfile:
+      path: /etc/fstab
+      regexp: '^\/swap.img'
+      line: '#\/swap.img'
+      state: present
+  - name: IPv4 packet forwarding
+    lineinfile:
+      path: /etc/sysctl.conf
+      regexp: '^# net.ipv4.ip_forward'
+      line: 'net.ipv4.ip_forward = 1'
+    
+  when: ansible_distribution in ["Ubuntu","Debian"]
+
+- block:
+    - name: Kubelet, Kubectl, kubeadm & containerd
+      apt: 
+        name:
+          - containerd 
+          - kubelet 
+          - kubeadm 
+          - kubectl 
+        state: latest
+
+    - name: Package version hold 
+      shell: 
+        cmd: "apt-mark hold kubelet kubectl kubeadm containerd"
+        
+    - name: Creating a containerd config directory 
+      file:
+        path: /etc/containerd
+        state: directory
+        mode: 0755
+        owner: root 
+        group: root 
+
+    - name: Setting containerd  as systemd as init system
+      template:
+        src: config.toml.j2 
+        dest: /etc/containerd/config.toml
+        mode: 0644
+      notify: Restart containerd 
+
+    - name: service started
+      service:
+        name: "{{ item }}"
+        state: started
+        enabled: true
+      loop: "{{ service_to_mange }}"
+
+  when: ansible_distribution in ["Ubuntu","Debian"]
+
+- name: Cluster creation task 
+  include_tasks:
+    file: create_cluster.yaml
+
+- name: Worker node
+  include_tasks:
+    file: add_worker.yaml

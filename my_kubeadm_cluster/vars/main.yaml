@@ -1,0 +1,6 @@
+initd_system: "true"
+sandbox_image_version: 3.10.1
+
+service_to_mange:
+  - kubelet
+  - containerd

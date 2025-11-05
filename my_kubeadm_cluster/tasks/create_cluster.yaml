@@ -1,0 +1,21 @@
+- block:
+    - name: Initialization of cluster 
+      shell: |
+        kubeadm init \
+          --apiserver-advertise-address={{ ansible_all_ipv4_addresses[0] }} \
+          --pod-network-cidr=10.32.0.0/16 \
+          --cri-socket unix:///var/run/containerd/containerd.sock
+
+    - name: Kube config setup
+      shell: |
+        mkdir -p /home/{{ ansible_user }}/.kube && \
+        cp -i /etc/kubernetes/admin.conf /home/{{ ansible_user }}/.kube/config && \
+        chown $(id -u {{ ansible_user }}):$(id -g {{ ansible_user }}) /home/{{ ansible_user }}/.kube/config
+
+    - name: Pod network setup 
+      shell: |
+        kubectl apply -f https://reweave.azurewebsites.net/k8s/v1.29/net.yaml \ 
+        --kubeconfig /home/{{ ansible_user }}/.kube/config
+
+  when: ansible_hostname == "control"
+  run_once: true

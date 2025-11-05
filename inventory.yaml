@@ -1,0 +1,10 @@
+myhosts:
+  hosts:
+    cluster_plane:
+      ansible_host: 192.168.56.101
+      ansible_user: vagrant
+      ansible_become_pass: vagrant
+    worker_node:
+      ansible_host: 192.168.56.102
+      ansible_user: vagrant
+      ansible_become_pass: vagrant

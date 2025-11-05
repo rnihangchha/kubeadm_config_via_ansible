@@ -1,0 +1,12 @@
+- hosts: all
+  become: true 
+  gather_facts: true 
+  tasks:
+    - name: Execute command 
+      shell: echo 'Hello its me nihangchha rai'
+      register: hello_cmd 
+      when: ansible_hostname == "control"
+    - name: Debug the variable
+      debug:
+        msg: "Command execute, {{ hostvars['cluster_plane']['hello_cmd'].stdout }}"
+      when: ansible_hostname == "worker"
